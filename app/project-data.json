@@ -1,0 +1,44 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Compass",
+      "owner": "Maya Chen",
+      "status": "On track",
+      "recentActivity": "Published the first onboarding walkthrough and invited three teammates to test it.",
+      "priority": "High",
+      "summary": "Give new contributors a clear path from their first workspace visit to a meaningful first contribution."
+    },
+    {
+      "name": "Knowledge Garden",
+      "owner": "Ellis Morgan",
+      "status": "At risk",
+      "recentActivity": "Finished the content inventory; two team reviews are still needed before migration can begin.",
+      "priority": "Medium",
+      "summary": "Bring scattered team guides into one searchable home with clear owners and practical examples."
+    },
+    {
+      "name": "Release Lighthouse",
+      "owner": "Priya Nair",
+      "status": "Blocked",
+      "recentActivity": "Completed the release checklist draft; awaiting access to the staging environment for a trial run.",
+      "priority": "High",
+      "summary": "Make releases calmer and more predictable with shared checks, handoffs, and a visible rollback plan."
+    },
+    {
+      "name": "Workspace Welcome",
+      "owner": "Jordan Rivera",
+      "status": "Completed",
+      "recentActivity": "Shipped the refreshed welcome guide and handed ongoing updates to the contributor support team.",
+      "priority": "Low",
+      "summary": "Help every teammate find the right channels, working agreements, and people from day one."
+    },
+    {
+      "name": "Feedback Loop",
+      "owner": "Samira Okafor",
+      "status": "On track",
+      "recentActivity": "Grouped pilot feedback into three themes and shared the next iteration with project owners.",
+      "priority": "Medium",
+      "summary": "Turn contributor feedback into small, actionable improvements with a lightweight monthly review."
+    }
+  ]
+}

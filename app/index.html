@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A shared view of team projects, ownership, priorities, and recent progress.">
+  <title>Project Pulse</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23102f2e'/%3E%3Cpath d='M8 23 23 8M12 8h11v11' fill='none' stroke='%23c9efb0' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#projects">Skip to projects</a>
+  <main class="dashboard">
+    <header class="dashboard-header">
+      <p class="dashboard-brand">
+        <span class="dashboard-brand__mark" aria-hidden="true">↗</span>
+        Team workspace
+      </p>
+      <div class="dashboard-header__content">
+        <div>
+          <h1>Project Pulse</h1>
+          <p class="dashboard-header__summary">Your team's work, in focus. Explore project health, ownership, and the latest progress.</p>
+        </div>
+        <p class="dashboard-header__note">
+          <strong>Shared context. Clear next steps.</strong>
+          Stay connected to the work moving your team forward.
+        </p>
+      </div>
+    </header>
+
+    <section class="projects-section" id="projects" tabindex="-1" aria-labelledby="projects-heading">
+      <div class="section-heading">
+        <h2 id="projects-heading">Project overview</h2>
+        <p>From early ideas to completed milestones, see where each project stands.</p>
+      </div>
+      <div id="dashboard-message" class="dashboard-message dashboard-message--loading" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <p class="dashboard-message__title"></p>
+        <p class="dashboard-message__text"></p>
+      </div>
+      <div class="project-grid" id="project-grid" hidden></div>
+      <noscript>
+        <div class="dashboard-message dashboard-message--error">
+          <p class="dashboard-message__title">JavaScript is needed to show projects</p>
+          <p class="dashboard-message__text">Enable JavaScript, then reload this page to load the workspace's project details.</p>
+        </div>
+      </noscript>
+    </section>
+
+    <footer class="dashboard-footer">
+      Project Pulse · A shared view of progress, one project at a time.
+    </footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const message = document.getElementById("dashboard-message");
+    const messageTitle = message.querySelector(".dashboard-message__title");
+    const messageText = message.querySelector(".dashboard-message__text");
+    const projectGrid = document.getElementById("project-grid");
+    const statusModifiers = new Map([
+      ["On track", "on-track"],
+      ["At risk", "at-risk"],
+      ["Blocked", "blocked"],
+      ["Completed", "completed"]
+    ]);
+    const priorityModifiers = new Map([
+      ["High", "high"],
+      ["Medium", "medium"],
+      ["Low", "low"]
+    ]);
+    const requiredFields = ["name", "owner", "status", "recentActivity", "priority", "summary"];
+
+    function showMessage(state, title, detail) {
+      message.className = `dashboard-message dashboard-message--${state}`;
+      if (state === "error") {
+        message.removeAttribute("aria-live");
+        message.setAttribute("role", "alert");
+      } else {
+        message.setAttribute("role", "status");
+        message.setAttribute("aria-live", "polite");
+      }
+      message.setAttribute("aria-atomic", "true");
+      message.hidden = false;
+      messageTitle.textContent = title;
+      messageText.textContent = detail;
+      projectGrid.hidden = true;
+    }
+
+    function validateProjects(data) {
+      if (data === null || typeof data !== "object" || Array.isArray(data) ||
+          !Array.isArray(data.projects)) {
+        throw new Error('project-data.json must contain an object with a top-level "projects" array.');
+      }
+
+      data.projects.forEach((project, index) => {
+        if (project === null || typeof project !== "object" || Array.isArray(project)) {
+          throw new Error(`Project ${index + 1} must be an object.`);
+        }
+        for (const field of requiredFields) {
+          if (typeof project[field] !== "string" || project[field].trim() === "") {
+            throw new Error(`Project ${index + 1}: "${field}" must be a nonempty string.`);
+          }
+        }
+      });
+      return data.projects;
+    }
+
+    function createElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function createCard(project, index) {
+      const card = createElement("article", "project-card");
+      const headingId = `project-title-${index + 1}`;
+      card.setAttribute("aria-labelledby", headingId);
+
+      const header = createElement("header", "project-card__header");
+      const heading = createElement("h3", "", project.name);
+      heading.id = headingId;
+      const badges = createElement("div", "project-card__badges");
+      const statusModifier = statusModifiers.get(project.status);
+      const priorityModifier = priorityModifiers.get(project.priority);
+
+      if (!statusModifier) {
+        console.warn(`Project ${index + 1}: unknown status; using neutral styling.`, project.status);
+      }
+      if (!priorityModifier) {
+        console.warn(`Project ${index + 1}: unknown priority; using neutral styling.`, project.priority);
+      }
+
+      const status = createElement("span", `badge badge--status-${statusModifier || "unknown"}`);
+      status.append(
+        createElement("span", "sr-only", "Status: "),
+        document.createTextNode(project.status)
+      );
+      const priority = createElement(
+        "span",
+        `badge badge--priority-${priorityModifier || "unknown"}`,
+        priorityModifier ? `${project.priority} priority` : `Priority: ${project.priority}`
+      );
+      badges.append(status, priority);
+      header.append(heading, badges);
+
+      const owner = createElement("dl", "project-card__owner");
+      owner.append(createElement("dt", "", "Owner"), createElement("dd", "", project.owner));
+      const summary = createElement("p", "project-card__summary", project.summary);
+      const activity = createElement("div", "project-card__activity");
+      activity.append(
+        createElement("p", "project-card__label", "Recent activity"),
+        createElement("p", "", project.recentActivity)
+      );
+      card.append(header, owner, summary, activity);
+      return card;
+    }
+
+    async function loadProjects() {
+      showMessage("loading", "Loading projects", "Gathering project details and recent activity.");
+
+      try {
+        let response;
+        try {
+          response = await fetch("project-data.json");
+        } catch (error) {
+          throw new Error("The project-data.json request failed. Check your connection and serve the dashboard over HTTP.", { cause: error });
+        }
+        if (!response.ok) {
+          throw new Error(`project-data.json returned HTTP ${response.status}. Check that the file is available in the app folder.`);
+        }
+
+        let data;
+        try {
+          data = await response.json();
+        } catch (error) {
+          throw new Error("project-data.json could not be read as valid JSON. Check its syntax and try again.", { cause: error });
+        }
+        const projects = validateProjects(data);
+        if (projects.length === 0) {
+          showMessage("empty", "No projects yet", "Projects will appear here when they are added to the workspace.");
+          return;
+        }
+
+        // Validate every record first, then attach the complete collection at once.
+        const cards = document.createDocumentFragment();
+        projects.forEach((project, index) => cards.append(createCard(project, index)));
+        projectGrid.replaceChildren(cards);
+        message.hidden = true;
+        projectGrid.hidden = false;
+      } catch (error) {
+        console.error("Project Pulse could not load projects.", error);
+        projectGrid.replaceChildren();
+        showMessage(
+          "error",
+          "Projects could not be loaded",
+          `${error.message} In VS Code, select Run and Debug → Run Project Pulse Dashboard, then reload http://localhost:5500/index.html.`
+        );
+      }
+    }
+
+    loadProjects();
+  </script>
+</body>
+</html>
